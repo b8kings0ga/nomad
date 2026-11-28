@@ -1,5 +1,26 @@
 # Upstream backports
 
+## 2026-11-29: standard and minimal release
+
+HashiCorp's latest stable remains v2.1.1. This 2.0.7-based fork takes selected
+fixes from the newer upstream source while retaining the existing fork features.
+
+- Server and client: include all server states in Autopilot (`49c5076311`),
+  track allocation CPU reservations independently (`f2dd97e016`), and recheck
+  drained nodes after desired-stop allocations exit (`c4e75ea943`).
+- Drivers and integrations: handle Docker startup and daemon failures correctly
+  (`e77c361fd0`, `4ad4c7e853`), apply SELinux labels to Docker-generated network
+  files (`8384458dc8`), retry transient Vault login failures (`e88f0192d8`),
+  and stop template rendering on invalid arguments (`acb1eb66e0`).
+- UI dependencies: DOMPurify, Engine.IO, shell-quote, compression, proxy-addr,
+  body-parser, follow-redirects and markdown-it (`7399e1f131`, `17f9ea09ae`,
+  `57567ef32e`, `359056d766`).
+
+The fork workflow builds and verifies both profiles for Linux amd64 and arm64.
+The standard ZIP embeds UI assets rebuilt from the frozen pnpm lockfile and
+includes the operator CLI. The minimal rootfs archives retain their names and
+manifest format. The Release publishes both profiles from the same commit.
+
 ## 2026-11-16: consolidated fork release
 
 The release version is `2.0.7+mimc.20261116`. The upstream base remains Nomad
