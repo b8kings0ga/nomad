@@ -1,4 +1,4 @@
-name: nomad_min CI and release
+name: Nomad fork CI and release
 
 on:
   pull_request:
@@ -58,8 +58,45 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  standard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      GOMAXPROCS: "2"
+      GOFLAGS: "-p=2"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+      - name: Install build and verification tools
+        run: |
+          npm install --global pnpm@10.33.2
+          sudo apt-get update && sudo apt-get install -y qemu-user
+          go install github.com/hashicorp/go-bindata/go-bindata@bf7910af899725e4938903fb32048c7c0b15f12e
+          go install github.com/elazarl/go-bindata-assetfs/go-bindata-assetfs@234c15e7648ff35458026de92b34c637bae5e6f7
+          go env GOPATH | sed 's|$|/bin|' >> "${GITHUB_PATH}"
+      - name: Build the UI and verify standard packages
+        env:
+          OUT_DIR: ${{ runner.temp }}/nomad-standard-release
+        run: |
+          set -o pipefail
+          mkdir -p "${OUT_DIR}"
+          scripts/nomad-min/package-standard.sh | tee "${OUT_DIR}/nomad-standard-validation.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nomad-standard-${{ github.sha }}
+          path: ${{ runner.temp }}/nomad-standard-release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
-    needs: verify
+    needs: [verify, standard]
     if: github.ref == 'refs/heads/nomad-min' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.verify_only))
     runs-on: ubuntu-24.04
     permissions:
@@ -72,6 +109,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: nomad-min-${{ github.sha }}
+          path: ${{ runner.temp }}/nomad-min-release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nomad-standard-${{ github.sha }}
           path: ${{ runner.temp }}/nomad-min-release
       - name: Publish verified immutable release
         env:
@@ -86,18 +127,19 @@ jobs:
             exit 0
           fi
           cat >"${RUNNER_TEMP}/release-notes.md" <<EOF
-          Minimal Nomad agent ${version} for Mimir, built from the reviewed fork.
+          Nomad ${version} standard and minimal builds from the reviewed fork.
 
           - Source commit: ${GITHUB_SHA}
           - Upstream base commit: ${upstream}
-          - Profile: nomad_min; agent and version commands
+          - Standard: ZIP with embedded UI and operator commands
+          - nomad_min: Zstandard rootfs archive with agent and version commands
           - Architectures: Linux amd64 and arm64, statically linked
           - Validation: source regressions, dependency exclusions, package SHA256, embedded metadata, and execution of both architecture binaries
           - Backports and compatibility fixes: [source notes](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/nomad-min/BACKPORTS.md)
 
-          Verify nomad-min-manifest.tsv and the adjacent SHA256 files before consuming the packages. This release does not deploy any agents.
+          Verify the SHA256 files before using either profile. Validation logs for both profiles are included.
           EOF
           gh release create "${tag}" "${OUT_DIR}/"* \
             --target "${GITHUB_SHA}" --latest \
-            --title "nomad_min ${version}" \
+            --title "Nomad ${version} (standard and minimal)" \
             --notes-file "${RUNNER_TEMP}/release-notes.md"
