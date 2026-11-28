@@ -312,7 +312,10 @@ func TestDrainer_DrainEmptyNode(t *testing.T) {
 func TestDrainer_DesiredStopClientRunning_NoDeadline(t *testing.T) {
 	ci.Parallel(t)
 
-	srv, cleanupSrv := TestServer(t, nil)
+	// Generic mock nodes do not advertise Mimir capability or health.
+	srv, cleanupSrv := TestServer(t, func(c *Config) {
+		c.DefaultSchedulerConfig.SchedulerAlgorithm = structs.SchedulerAlgorithmBinpack
+	})
 	defer cleanupSrv()
 	codec := rpcClient(t, srv)
 	testutil.WaitForLeader(t, srv.RPC)
