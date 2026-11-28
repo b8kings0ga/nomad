@@ -165,7 +165,8 @@ func TestTaskRunner_LogmonHook_ShutdownMidStart(t *testing.T) {
 	go func() {
 		time.Sleep(2 * time.Second)
 
-		proc.SendSignal(syscall.SIGCONT)
+		// SIGKILL works while the process is stopped. Resuming it first
+		// lets the in-flight Start RPC reply before the process dies.
 		proc.Kill()
 	}()
 
