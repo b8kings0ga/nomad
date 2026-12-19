@@ -1493,8 +1493,32 @@ func TestDockerDriver_CreateContainerConfig_Mounts(t *testing.T) {
 		"/var/www:/srv/www",
 	}
 
+	// The mount configuration only needs Docker's server version. Use a
+	// local endpoint so this test can run without access to a live daemon.
+	daemon := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/_ping"):
+			w.Header().Set("API-Version", "1.52")
+			_, _ = w.Write([]byte("OK"))
+		case strings.HasSuffix(r.URL.Path, "/version"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"Version":"29.0.0","ApiVersion":"1.52","Os":"linux"}`))
+		case strings.HasSuffix(r.URL.Path, "/containers/json"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte("[]"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(daemon.Close)
 	must.NoError(t, task.EncodeConcreteDriverConfig(cfg))
-	dh := dockerDriverHarness(t, nil)
+	dh := dockerDriverHarness(t, map[string]any{
+		"endpoint": daemon.URL,
+		"gc": map[string]any{
+			"image":       false,
+			"image_delay": "1s",
+		},
+	})
 	driver := dh.Impl().(*Driver)
 	driver.config.Volumes.Enabled = true
 	driver.config.Volumes.SelinuxLabel = "z"
