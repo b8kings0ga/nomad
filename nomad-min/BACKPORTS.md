@@ -1,5 +1,20 @@
 # Upstream backports
 
+## 2026-12-19: upstream dependency updates
+
+The latest upstream stable release checked was v2.1.1. This fork remains based
+on 2.0.7 and backports five later maintenance commits.
+
+- `000de1dd88`: Go dependency refresh from the 2.1.x maintenance branch,
+  including gRPC, consul-template and runc, plus the CLI terminal package
+  migration. The fork pins Go 1.26.10 to match the updated module requirement.
+- `f59832f344`: migrate identity and keyring code to go-jose v4.1.9.
+- `0034a4caa3`: update the Vault Transit wrapper to v2.0.14.
+- `f4a0a3e18b`, `b6cf805201`: update Web UI dependencies and the lockfile.
+
+Both release profiles use the same fork revision and build for Linux amd64 and
+arm64. The standard build regenerates the embedded UI from the frozen lockfile.
+
 ## 2026-11-29: standard and minimal release
 
 HashiCorp's latest stable remains v2.1.1. This 2.0.7-based fork takes selected

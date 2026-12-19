@@ -7,7 +7,7 @@ package structs
 
 import (
 	"errors"
-	pkg2_jwt "github.com/go-jose/go-jose/v3/jwt"
+	pkg2_jwt "github.com/go-jose/go-jose/v4/jwt"
 	pkg8_v2 "github.com/hashicorp/go-kms-wrapping/v2"
 	codec1978 "github.com/hashicorp/go-msgpack/v2/codec"
 	pkg7_v3 "github.com/hashicorp/go-set/v3"
